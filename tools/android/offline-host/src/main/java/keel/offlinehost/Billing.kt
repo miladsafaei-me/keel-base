@@ -17,19 +17,19 @@ import com.android.billingclient.api.QueryPurchasesParams
  * Play Billing for the app's one Pro product: the Android side of [BillingCore], which holds
  * every rule. [productType] is `inapp` (a one-time item, the default) or `subs` (a subscription
  * whose base plans the page buys by id). A blank [productId] means the app sells nothing yet.
+ * [store] is Google Play ([PlayStore]) unless the activity hands in a stand-in
+ * ([OfflineWebActivity.storeClient]).
  */
 class Billing(
     context: Context,
     private val productId: String,
     productType: String,
+    store: StoreClient,
     onChange: (String) -> Unit,
     onPurchaseResult: (String) -> Unit,
 ) {
     val subscription = productType.trim().equals("subs", ignoreCase = true)
-    private val store = PlayStore(context)
-    private val core = BillingCore(store, productId, subscription, PrefsCache(context), onChange, onPurchaseResult)
-
-    init { store.onUpdate = core::onPurchasesUpdated }
+    private val core = BillingCore.listening(store, productId, subscription, PrefsCache(context), onChange, onPurchaseResult)
 
     fun json(): String = core.json()
     fun connect() = core.connect()
@@ -50,8 +50,10 @@ private class PrefsCache(context: Context) : KeyValue {
 }
 
 /** [StoreClient] on Play Billing. Purchases and product details become plain [OwnedItem] and [ProductInfo]. */
-private class PlayStore(context: Context) : StoreClient {
-    var onUpdate: (StoreResult, List<OwnedItem>?) -> Unit = { _, _ -> }
+internal class PlayStore(context: Context) : StoreClient {
+    private var onUpdate: (StoreResult, List<OwnedItem>?) -> Unit = { _, _ -> }
+
+    override fun listen(onUpdate: (StoreResult, List<OwnedItem>?) -> Unit) { this.onUpdate = onUpdate }
 
     private val details = mutableMapOf<String, ProductDetails>()
 

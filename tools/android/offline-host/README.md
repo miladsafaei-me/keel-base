@@ -63,6 +63,16 @@ query Play again (a reinstall too); `NativeApp.restore()` runs the same query at
 `NativeApp.manageSubscription()` opens Play's subscription page for the product, where the user changes plan,
 fixes a payment or cancels.
 
+### A stand-in store for test builds (`storeClient()`)
+
+`OfflineWebActivity.storeClient()` is a `protected open fun` that returns the store behind billing: Google Play
+(`PlayStore` in `Billing.kt`) by default. A test build only (a Gradle build type with its own source set and
+application id suffix, never uploaded) may subclass the activity and return a stand-in `StoreClient`, for example one
+that answers at once with an active subscription, so an emulator without Play opens the paid content. The billing
+rules treat the stand-in exactly as they treat Play (`StoreClientOverrideTest`). A store that launches purchase flows
+overrides `StoreClient.listen` to report their end; a stand-in keeps its no-op. A release build never overrides it.
+Faramarz's `android/app/src/qa/` is the worked example.
+
 ## Opt-in features
 
 Every feature below is off by default, so an app that does nothing keeps exactly its old behaviour and its old merged

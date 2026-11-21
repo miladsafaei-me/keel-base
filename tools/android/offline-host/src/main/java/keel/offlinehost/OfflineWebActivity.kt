@@ -79,7 +79,7 @@ open class OfflineWebActivity : ComponentActivity() {
         splash.setKeepOnScreenCondition { !drawn }
         applyTheme(systemDark())
 
-        billing = Billing(this, getString(R.string.pro_product_id), getString(R.string.pro_product_type),
+        billing = Billing(this, getString(R.string.pro_product_id), getString(R.string.pro_product_type), storeClient(),
             onChange = { json -> runOnUiThread { js("window.appShell && window.appShell.entitlement($json)") } },
             onPurchaseResult = { json -> runOnUiThread { js("window.appShell && window.appShell.purchaseResult($json)") } })
 
@@ -208,6 +208,13 @@ open class OfflineWebActivity : ComponentActivity() {
         if (::web.isInitialized) web.setBackgroundColor(ground)
         window.setBackgroundDrawable(ColorDrawable(ground))
     }
+
+    /**
+     * The store behind [billing]: Google Play. A test build's activity may override this with a stand-in
+     * (an app's QA build answers with an active subscription on the emulator); a release build never does.
+     * Called once, in onCreate.
+     */
+    protected open fun storeClient(): StoreClient = PlayStore(this)
 
     /** The Play in-app review card. Google decides whether it shows; the app asks once. */
     fun requestReview() {

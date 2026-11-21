@@ -16,6 +16,12 @@ interface StoreClient {
     /** Opens Play's purchase sheet; [host] is the Activity. False when Play could not start it. */
     fun launch(host: Any, productId: String, offerToken: String?): Boolean
     fun end()
+
+    /**
+     * Where the store reports the end of a purchase flow it launched: [BillingCore.listening] passes
+     * [BillingCore.onPurchasesUpdated]. A store that never launches a flow (a stand-in) keeps this no-op.
+     */
+    fun listen(onUpdate: (StoreResult, List<OwnedItem>?) -> Unit) {}
 }
 
 /** The small cache that lets Pro work offline (SharedPreferences in the app, a map in tests). */
@@ -147,5 +153,18 @@ class BillingCore(
             "renewing" to if (renewing) "1" else "0",
             "ever" to if (ever) "1" else "0",
         ))
+    }
+
+    companion object {
+        /** A core that hears the end of every purchase flow [store] launches: what [Billing] builds. */
+        fun listening(
+            store: StoreClient,
+            productId: String,
+            subscription: Boolean,
+            cache: KeyValue,
+            onChange: (String) -> Unit,
+            onPurchaseResult: (String) -> Unit,
+        ): BillingCore = BillingCore(store, productId, subscription, cache, onChange, onPurchaseResult)
+            .also { core -> store.listen(core::onPurchasesUpdated) }
     }
 }
