@@ -10,7 +10,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 W="${KEEL_WT_WORKSPACE:-$HOME/www}"
 # Projects live in group folders (~/www/Clients/SignalBots/...), so every
 # project path below is resolved by name the way wt resolves it.
-KEEL_WT_WORKSPACE="$W" . ./lib.sh
+export KEEL_WT_WORKSPACE="$W"
+. ./lib.sh
 r() { keel_wt_resolve_repo "$1" || printf '%s/%s' "$W" "$1"; }
 MART="$(r martiland)"; REV="$(r revenika)"; KCMS="$(r keel-cms)"; SB="$(r signalbots)"
 MSITE="$(r miladsafaei-site)"; MSITE_PARENT="$(dirname "$MSITE")"
