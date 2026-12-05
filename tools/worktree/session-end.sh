@@ -12,7 +12,7 @@ for pdir in "$KEEL_WT_ROOT"/*/; do
   wt="${pdir}$sid"
   [ -d "$wt" ] || continue
   proj="$(basename "${pdir%/}")"
-  repo="$KEEL_WT_WORKSPACE/$proj"
+  repo="$(keel_wt_resolve_repo "$proj")" || continue
   [ -e "$repo/.git" ] || continue
   keel_wt_load_conf "$repo"
   timeout 8 git -C "$repo" fetch --quiet --prune origin 2>/dev/null

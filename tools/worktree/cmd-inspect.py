@@ -18,7 +18,8 @@ import shlex
 import subprocess
 import sys
 
-WORKSPACE = os.environ.get("KEEL_WT_WORKSPACE", "/home/milad/www")
+WORKSPACE = os.environ.get("KEEL_WT_WORKSPACE", os.path.expanduser("~/www"))
+MAX_DEPTH = int(os.environ.get("KEEL_WT_MAX_DEPTH", "4"))
 WRITE_OPTS = {"-o", "--output", "-O"}
 # -o is an output FILE for a handful of commands and an output FORMAT for many
 # more: journalctl -o cat, podman ps -o json, kubectl get -o yaml, ps -o pid.
@@ -67,24 +68,21 @@ def strip_heredocs(command):
 def project_root(path, base):
     """Repo root of the project owning a path, else None.
 
-    A project is a repo directly under the workspace, or one level down inside
-    a plain folder that is not a repo itself (lib.sh keel_wt_project_root).
+    A project is the first git repo met walking down from the workspace, at
+    most MAX_DEPTH levels deep, through plain folders that are not repos
+    (lib.sh keel_wt_project_root).
     """
     p = os.path.realpath(os.path.join(base, os.path.expanduser(path)))
     if not p.startswith(WORKSPACE + os.sep):
         return None
     parts = p[len(WORKSPACE) + 1:].split(os.sep)
-    top = parts[0]
-    if not top or top.startswith("."):
-        return None
-    root = os.path.join(WORKSPACE, top)
-    if os.path.exists(os.path.join(root, ".git")):
-        return root
-    if len(parts) < 2 or not parts[1]:
-        return None
-    nested = os.path.join(root, parts[1])
-    if os.path.exists(os.path.join(nested, ".git")):
-        return nested
+    cur = WORKSPACE
+    for seg in parts[:MAX_DEPTH]:
+        if not seg or seg.startswith("."):
+            return None
+        cur = os.path.join(cur, seg)
+        if os.path.exists(os.path.join(cur, ".git")):
+            return cur
     return None
 
 

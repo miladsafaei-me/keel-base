@@ -10,7 +10,20 @@
 # still swept; only new worktrees use the unified root.
 
 _KEEL_WT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-KEEL_WT_WORKSPACE="${KEEL_WT_WORKSPACE:-$(cd "$_KEEL_WT_DIR/../../.." && pwd)}"
+# The workspace is the nearest ancestor that holds .worktrees/. keel-base no
+# longer sits directly under it (it lives in a group folder, ~/www/Keel/), so a
+# fixed number of ../ would name the wrong directory.
+_keel_wt_find_workspace() {
+  local d="$_KEEL_WT_DIR"
+  while [ "$d" != "/" ] && [ -n "$d" ]; do
+    [ -d "$d/.worktrees" ] && { printf '%s' "$d"; return 0; }
+    d="$(dirname "$d")"
+  done
+  printf '%s' "$HOME/www"
+}
+KEEL_WT_WORKSPACE="${KEEL_WT_WORKSPACE:-$(_keel_wt_find_workspace)}"
+# How deep a project repo may sit below the workspace: group/client/family/repo.
+KEEL_WT_MAX_DEPTH="${KEEL_WT_MAX_DEPTH:-4}"
 KEEL_WT_ROOT="$KEEL_WT_WORKSPACE/.worktrees"
 KEEL_WT_LOCKS="${TMPDIR:-/tmp}/keel-worktree-$(id -u 2>/dev/null || echo 0)"
 mkdir -p "$KEEL_WT_LOCKS" 2>/dev/null
@@ -36,65 +49,75 @@ keel_wt_sid_from_payload() {
 }
 
 # Repo root of the project that owns an absolute path, or nothing. A project
-# is a repo directly under the workspace, or one level down inside a plain
-# folder that is not a repo itself (~/www/miladsafaei.me/miladsafaei-site).
+# is the first git repo met walking down from the workspace, at most
+# KEEL_WT_MAX_DEPTH levels deep, through plain folders that are not repos
+# themselves (~/www/Clients/SignalBots/signally/forexsignally.com).
 # A path inside .worktrees/ or a legacy .<slug>-worktrees/ resolves to nothing
 # on purpose: those are already isolated checkouts, never the shared tree.
 keel_wt_project_root() {
-  local p rest top second
+  local p rest seg cur depth=0
   p="$(realpath -m -- "${1:-}" 2>/dev/null)" || return 1
   case "$p" in
     "$KEEL_WT_WORKSPACE"/*) ;;
     *) return 1 ;;
   esac
   rest="${p#"$KEEL_WT_WORKSPACE"/}"
-  top="${rest%%/*}"
-  [ -n "$top" ] || return 1
-  case "$top" in .*) return 1 ;; esac
-  if [ -e "$KEEL_WT_WORKSPACE/$top/.git" ]; then
-    printf '%s' "$KEEL_WT_WORKSPACE/$top"; return 0
-  fi
-  [ "$rest" != "$top" ] || return 1
-  rest="${rest#"$top"/}"
-  second="${rest%%/*}"
-  [ -n "$second" ] || return 1
-  [ -e "$KEEL_WT_WORKSPACE/$top/$second/.git" ] || return 1
-  printf '%s' "$KEEL_WT_WORKSPACE/$top/$second"
+  cur="$KEEL_WT_WORKSPACE"
+  while [ -n "$rest" ] && [ "$depth" -lt "$KEEL_WT_MAX_DEPTH" ]; do
+    seg="${rest%%/*}"
+    [ -n "$seg" ] || return 1
+    case "$seg" in .*) return 1 ;; esac
+    cur="$cur/$seg"
+    depth=$((depth+1))
+    if [ -e "$cur/.git" ]; then
+      printf '%s' "$cur"; return 0
+    fi
+    [ "$rest" = "$seg" ] && return 1
+    rest="${rest#"$seg"/}"
+  done
+  return 1
 }
 
-# Every project repo in the workspace, one path per line: top-level repos,
-# then repos nested one level inside plain folders.
-keel_wt_all_repos() {
-  local d n
-  for d in "$KEEL_WT_WORKSPACE"/*/; do
+# Every project repo in the workspace, one path per line, found by walking
+# plain folders down to KEEL_WT_MAX_DEPTH. A repo is never descended into, and
+# dot-folders and node_modules are skipped.
+_keel_wt_scan() {
+  local dir="$1" depth="$2" d
+  for d in "$dir"/*/; do
     d="${d%/}"
+    [ -d "$d" ] || continue
+    case "${d##*/}" in .*|node_modules|__pycache__) continue ;; esac
     if [ -e "$d/.git" ]; then
       printf '%s\n' "$d"
-    else
-      for n in "$d"/*/; do
-        n="${n%/}"
-        [ -e "$n/.git" ] && printf '%s\n' "$n"
-      done
+    elif [ "$depth" -lt "$KEEL_WT_MAX_DEPTH" ]; then
+      _keel_wt_scan "$d" $((depth+1))
     fi
   done
 }
+keel_wt_all_repos() {
+  _keel_wt_scan "$KEEL_WT_WORKSPACE" 1
+}
 
 # Accepts a project name, a repo path or any path inside a repo. A name is
-# looked up at the top level first, then one level down.
+# matched against the folder name of every project repo; names are unique
+# across the workspace, so the first match is the only one.
 keel_wt_resolve_repo() {
   local arg="${1:-}" n
   [ -n "$arg" ] || return 1
+  case "$arg" in
+    /*|~*|./*|../*) keel_wt_project_root "$arg"; return ;;
+  esac
   if [ -e "$KEEL_WT_WORKSPACE/$arg/.git" ]; then
     printf '%s' "$KEEL_WT_WORKSPACE/$arg"; return 0
   fi
   case "$arg" in
-    */*) ;;
-    *) for n in "$KEEL_WT_WORKSPACE"/*/"$arg"; do
-         if [ -e "$n/.git" ] && [ ! -e "$(dirname "$n")/.git" ]; then
-           printf '%s' "$n"; return 0
-         fi
-       done ;;
+    */*) keel_wt_project_root "$KEEL_WT_WORKSPACE/$arg"; return ;;
   esac
+  while IFS= read -r n; do
+    if [ "${n##*/}" = "$arg" ]; then
+      printf '%s' "$n"; return 0
+    fi
+  done < <(keel_wt_all_repos)
   keel_wt_project_root "$arg"
 }
 
