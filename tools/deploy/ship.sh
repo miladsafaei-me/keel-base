@@ -5,8 +5,8 @@
 # Run it through `wt deploy <project> [target]`, which adds the cross-session
 # lock and reports which sibling sessions' work is NOT in the deploy. Directly:
 #
-#   cd <repo> && bash ~/www/keel-base/tools/deploy/ship.sh [target]
-#   SHIP_REF=<sha> SHIP_FORCE=1 bash ~/www/keel-base/tools/deploy/ship.sh   # rollback
+#   cd <repo> && bash ~/www/Keel/keel-base/tools/deploy/ship.sh [target]
+#   SHIP_REF=<sha> SHIP_FORCE=1 bash ~/www/Keel/keel-base/tools/deploy/ship.sh   # rollback
 #
 # The project declares its host and targets in <repo>/deploy/ship.conf:
 #

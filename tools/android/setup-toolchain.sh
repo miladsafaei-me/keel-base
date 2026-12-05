@@ -3,7 +3,7 @@
 # platform-tools), the emulator with an Android 16 Pixel image, and a Python venv with Playwright for the renders.
 # Safe to run again: each step is skipped when its result is already there.
 #
-#   ~/www/keel-base/tools/android/setup-toolchain.sh
+#   ~/www/Keel/keel-base/tools/android/setup-toolchain.sh
 #
 # Afterwards: JAVA_HOME=~/.local/opt/jdk-21*, ANDROID_HOME=~/Android/Sdk; tools/build.sh finds both on its own.
 set -euo pipefail

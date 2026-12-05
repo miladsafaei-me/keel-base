@@ -14,7 +14,7 @@ Remaining and follow-up work for this project is tracked in [TODO.md](TODO.md), 
 keel-base is part of the **Keel** platform. The generic, cross-project methodology
 (deploy model, git + secrets, SEO core, copywriting, comment safety, front-end
 architecture, visualization) is maintained canonically in the **`keel-kit`** plugin
-(`~/www/keel-kit` · github.com/miladsafaei-me/keel-kit) - see its `PLATFORM.md` and
+(`~/www/Keel/keel-kit` · github.com/miladsafaei-me/keel-kit) - see its `PLATFORM.md` and
 `methodology/` docs. When a *generic* rule needs to change, change it upstream in
 keel-kit, not here. This file only records what is specific to the base skeleton.
 
@@ -29,7 +29,7 @@ capability's behaviour by editing the fork.** If you want to change how a consum
 capability *works*, that edit belongs in the package.
 
 To change a consumed capability's behaviour: edit the **package repo**
-(`~/www/keel-*`); bump + release it (`~/www/keel-kit/scripts/keel-release.sh <ver>` -
+(`~/www/keel-*`); bump + release it (`~/www/Keel/keel-kit/scripts/keel-release.sh <ver>` -
 CI's version-guard fails any `src/` change shipped without a bump); then **re-pin**
 the new `@vX.Y.Z` in this fork's `requirements.txt`. `keel-kit/scripts/keel_pin_check.py`
 reports pins that have fallen behind - wire it into this fork's weekly Keel-drift audit. Full

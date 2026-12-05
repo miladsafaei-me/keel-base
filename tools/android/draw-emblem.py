@@ -10,8 +10,8 @@ Writes <family>/<slug>/art/emblem-v1.png ... -vN.png. Look at each, copy the cho
 from it.
 
 Usage: set -a; . <key-env>; set +a; draw-emblem.py <slug> [--variants 3]
-<key-env> is ~/www/signalbots/.env for SignalBots, Autotradingbots and Broker.best
-only, and ~/www/revenika/.env for every other site (rule in ~/.claude/CLAUDE.md).
+<key-env> is ~/www/Clients/SignalBots/signalbots/.env for SignalBots, Autotradingbots and Broker.best
+only, and ~/www/Milad/trading-sites/revenika/.env for every other site (rule in ~/.claude/CLAUDE.md).
 """
 import argparse
 import base64

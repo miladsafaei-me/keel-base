@@ -4,7 +4,7 @@ Documentation=file:%h/www/keel-base/tools/worktree/README.md
 
 [Service]
 Type=oneshot
-ExecStart=%h/www/keel-base/tools/worktree/sweep-all.sh --quiet
+ExecStart=%h/www/Keel/keel-base/tools/worktree/sweep-all.sh --quiet
 Nice=19
 IOSchedulingClass=idle
 TimeoutStartSec=15min

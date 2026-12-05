@@ -40,7 +40,7 @@ ROOT = layout.ROOT
 DOC = os.path.join(ROOT, "VERSIONS.md")
 # How the generated text names these tools: the repo's tools/ links to them.
 TOOLS = "tools"
-SHARED = "~/www/keel-base/tools/extensions"
+SHARED = "~/www/Keel/keel-base/tools/extensions"
 # Not extensions: build tooling and documentation.
 IGNORED_TOP = {".git", ".githooks", "tools", "docs"}
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
