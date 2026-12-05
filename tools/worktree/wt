@@ -9,6 +9,8 @@
 #   wt deploy <project> [args]  locked deploy: one build at a time across sessions
 #   wt off|on <project>   toggle isolation for a project (.no-worktree)
 #   wt sweep              collect shipped worktrees and landed wt/* branches now
+#   wt where <project>    print the project's shared checkout path, nothing else
+#                         (brand-neutral in docs: "$(wt where qmaxbots.com)/backend")
 
 set -u
 . "$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/lib.sh"
@@ -30,6 +32,14 @@ need_repo() {
   fi
   PROJ="$(basename "$REPO")"
   keel_wt_load_conf "$REPO"
+}
+
+cmd_where() {
+  local repo
+  [ -n "${1:-}" ] || die "usage: wt where <project>"
+  repo="$(keel_wt_resolve_repo "$1")" || repo=""
+  [ -n "$repo" ] || die "no git project named '$1' under $KEEL_WT_WORKSPACE."
+  printf '%s\n' "$repo"
 }
 
 cmd_path() {
@@ -336,6 +346,7 @@ case "${1:-}" in
   off)       shift; cmd_off "$@" ;;
   on)        shift; cmd_on "$@" ;;
   sweep)     shift; cmd_sweep "$@" ;;
+  where)     shift; cmd_where "$@" ;;
   -h|--help|help) sed -n '2,15p' "$(readlink -f "${BASH_SOURCE[0]}")" | sed 's/^# \{0,1\}//' ;;
   *)         cmd_path "${1:-}" ;;
 esac
